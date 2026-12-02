@@ -314,8 +314,18 @@
                             <option value="SG">SG 新加坡</option>
                         </select>
                     </div>
-                    <button type="button" onclick="saveLalamoveKey()" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">儲存金鑰到派車伺服器</button>
-                    <p class="text-[11px] text-slate-500 leading-relaxed">金鑰存在 Cloudflare KV，不會寫進資料庫，店家端也讀不到。</p>
+                    <button type="button" onclick="saveLalamoveKey()" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">儲存 Lalamove 金鑰到派車伺服器</button>
+
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <input type="text" id="form-uber-customer" placeholder="Uber Direct Customer ID"
+                               class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono focus:outline-none focus:border-emerald-500">
+                        <input type="text" id="form-uber-client" placeholder="Client ID"
+                               class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono focus:outline-none focus:border-emerald-500">
+                        <input type="password" id="form-uber-secret" placeholder="Client Secret"
+                               class="px-3 py-2 rounded-xl bg-slate-950 border border-emerald-700/60 text-white text-xs font-mono focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <button type="button" onclick="saveUberDirectKey()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">儲存 Uber Direct 金鑰到派車伺服器</button>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">金鑰存在 Cloudflare KV，不會寫進資料庫，店家端也讀不到。Lalamove 與 Uber Direct 至少設一組。</p>
                 </div>
 
                 <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
@@ -941,6 +951,34 @@
                 document.getElementById('form-lala-secret').value = '';
                 setDispatchStatus(`已設定 ${data.masked}`, 'text-emerald-400');
                 showHqToast('金鑰已存入派車伺服器（不會寫進資料庫）');
+            } catch (e) {
+                showHqToast('連線失敗：' + e.message);
+            }
+        };
+
+        window.saveUberDirectKey = async function() {
+            const url = hqDispatchUrl();
+            const token = hqDispatchToken();
+            const storeId = document.getElementById('form-store-id').value.trim();
+            const uberCustomerId = document.getElementById('form-uber-customer').value.trim();
+            const uberClientId = document.getElementById('form-uber-client').value.trim();
+            const uberClientSecret = document.getElementById('form-uber-secret').value.trim();
+            if (!url) return showHqToast('請先填派車伺服器網址');
+            if (!token) return showHqToast('請先填管理密鑰');
+            if (!uberCustomerId || !uberClientId || !uberClientSecret) return showHqToast('請填 Uber Direct 三項金鑰');
+            try {
+                const res = await fetch(`${url}/admin/keys`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
+                    body: JSON.stringify({ storeId, uberCustomerId, uberClientId, uberClientSecret })
+                });
+                const data = await res.json();
+                if (!data.ok) return showHqToast('儲存失敗：' + (data.error || res.status));
+                document.getElementById('form-uber-customer').value = '';
+                document.getElementById('form-uber-client').value = '';
+                document.getElementById('form-uber-secret').value = '';
+                setDispatchStatus(`已設定 Uber ${data.uberDirect}`, 'text-emerald-400');
+                showHqToast('Uber Direct 金鑰已存入派車伺服器');
             } catch (e) {
                 showHqToast('連線失敗：' + e.message);
             }
