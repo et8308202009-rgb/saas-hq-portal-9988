@@ -149,6 +149,31 @@
                 </form>
             </div>
 
+            <!-- 全域金流／外送整合伺服器（設定一次，所有店家共用） -->
+            <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[11px] font-bold">🔌 全域整合</span>
+                        <h2 class="font-serif text-base sm:text-lg font-bold text-white">金流／外送整合伺服器網址</h2>
+                        <span id="hq-global-integration-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400">未設定</span>
+                    </div>
+                    <p class="text-xs text-slate-400">貼上 integration-worker 的網址後，所有店家接上金流與外送平台就自動生效；個別店家可在自己的後台覆寫。</p>
+                    <div id="hq-global-integration-chips" class="flex flex-wrap gap-1.5 pt-1"></div>
+                </div>
+                <div class="flex flex-col gap-2">
+                    <form onsubmit="saveHqGlobalIntegration(event)" class="flex flex-wrap items-center gap-2.5">
+                        <input type="text" id="hq-global-integration-input" placeholder="https://xinyue-integration.xxx.workers.dev"
+                               class="px-3.5 py-2 rounded-xl bg-slate-950 border border-emerald-500/40 font-mono text-xs text-emerald-200 focus:outline-none focus:border-emerald-400 w-72">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md transition whitespace-nowrap">
+                            💾 儲存網址
+                        </button>
+                        <button type="button" onclick="checkHqIntegrationHealth()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-200 border border-emerald-500/40 text-xs font-bold transition whitespace-nowrap">
+                            🔌 檢查金鑰
+                        </button>
+                    </form>
+                </div>
+            </div>
+
             <!-- 搜尋與狀態篩選列 (支援 100+ 間店快速檢索) -->
             <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div class="relative flex-1 max-w-md">
@@ -469,12 +494,71 @@
             if (!db || !currentUser) return;
             const cfgRef = doc(db, 'artifacts', appId, 'public', 'data', 'hq_config', 'config');
             onSnapshot(cfgRef, (snap) => {
-                const u = snap.exists() ? (snap.data().dispatchWorkerUrl || '') : '';
+                const d = snap.exists() ? snap.data() : {};
+                const u = d.dispatchWorkerUrl || '';
                 const input = document.getElementById('hq-global-dispatch-input');
                 if (input && document.activeElement !== input) input.value = u;
                 setGlobalDispatchStatus(u);
+
+                const iu = d.integrationWorkerUrl || '';
+                const iInput = document.getElementById('hq-global-integration-input');
+                if (iInput && document.activeElement !== iInput) iInput.value = iu;
+                setGlobalIntegrationStatus(iu);
             }, () => {});
         }
+
+        function setGlobalIntegrationStatus(url) {
+            const el = document.getElementById('hq-global-integration-status');
+            if (!el) return;
+            el.textContent = url ? '已設定' : '未設定';
+            el.className = url
+                ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        }
+
+        window.saveHqGlobalIntegration = async function(e) {
+            e.preventDefault();
+            if (!db || !currentUser) return;
+            const url = (document.getElementById('hq-global-integration-input')?.value || '').trim().replace(/\/+$/, '');
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'hq_config', 'config'), {
+                    integrationWorkerUrl: url,
+                    updatedAt: Date.now()
+                }, { merge: true });
+                setGlobalIntegrationStatus(url);
+                showHqToast(url ? '🔌 全域整合伺服器已儲存，所有店家立即生效' : '已清除全域整合伺服器網址');
+                if (url) checkHqIntegrationHealth();
+            } catch (err) {
+                console.error(err);
+                showHqToast('儲存失敗，請檢查資料庫權限');
+            }
+        };
+
+        window.checkHqIntegrationHealth = async function() {
+            const url = (document.getElementById('hq-global-integration-input')?.value || '').trim().replace(/\/+$/, '');
+            const box = document.getElementById('hq-global-integration-chips');
+            if (!url) {
+                showHqToast('請先填入整合伺服器網址');
+                return;
+            }
+            if (box) box.innerHTML = '<span class="text-[11px] text-slate-400">檢查中…</span>';
+            try {
+                const res = await fetch(url + '/health');
+                const data = await res.json();
+                const labels = { ecpay: '綠界', newebpay: '藍新', linepay: 'LINE Pay', ubereats: 'UberEats', ubereatsWebhook: 'UE 收單', foodpanda: 'foodpanda', foodpandaWebhook: 'FP 收單', firestore: '資料庫' };
+                if (box) {
+                    box.innerHTML = Object.keys(labels).map(k => {
+                        const on = data.integrations && data.integrations[k];
+                        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${on ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-slate-800 text-slate-500 border-slate-700'}">${on ? '✅' : '⚪'} ${labels[k]}</span>`;
+                    }).join('');
+                }
+                const ready = (typeof data.readyCount === 'number') ? data.readyCount : 0;
+                showHqToast(ready > 0 ? `🔌 伺服器正常，已設定 ${ready} 項金鑰` : '🔌 伺服器連到了，但還沒有任何金鑰');
+            } catch (err) {
+                if (box) box.innerHTML = `<span class="text-[11px] text-rose-400">❌ 連不上：${err.message}</span>`;
+                showHqToast('🔌 連不上整合伺服器，請確認網址');
+            }
+        };
 
         window.saveHqGlobalDispatch = async function(e) {
             e.preventDefault();
