@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>創峰行銷點餐系統 | 多店授權與月租管理後台</title>
+    <title>創峰行銷點餐系統 | 多店授權與建置管理後台</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
@@ -70,7 +70,7 @@
                                 ● 雲端連線中
                             </span>
                         </div>
-                        <p class="text-xs text-slate-400">集中管理旗下所有餐飲店家的系統開關、月租到期日與續約狀態</p>
+                        <p class="text-xs text-slate-400">集中管理旗下所有餐飲店家的系統開關、授權到期日與續約狀態</p>
                     </div>
                 </div>
 
@@ -106,7 +106,7 @@
                     <span id="hq-stat-suspended" class="font-serif text-3xl font-black text-rose-400 mt-1.5 block">0</span>
                 </div>
                 <div class="col-span-2 lg:col-span-1 p-5 rounded-2xl bg-gradient-to-br from-indigo-950 to-slate-900 border border-indigo-500/40">
-                    <span class="text-xs text-indigo-300 block">預估每月穩定月租 (MRR)</span>
+                    <span class="text-xs text-indigo-300 block">累計建置費（方案總額）</span>
                     <span id="hq-stat-mrr" class="font-serif text-3xl font-black text-amber-300 mt-1.5 block">$0</span>
                 </div>
             </div>
@@ -197,7 +197,7 @@
                         <thead>
                             <tr class="bg-slate-950/80 border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
                                 <th class="py-4 px-5">店家資訊 & STORE_ID</th>
-                                <th class="py-4 px-4">訂閱方案 / 月租</th>
+                                <th class="py-4 px-4">方案 / 建置費</th>
                                 <th class="py-4 px-4">授權到期日</th>
                                 <th class="py-4 px-4">目前狀態</th>
                                 <th class="py-4 px-5 text-right">快速授權與續約操作</th>
@@ -243,12 +243,11 @@
                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-indigo-500">
                     </div>
                     <div>
-                        <label class="block text-xs text-slate-400 mb-1">訂閱方案與月租金額</label>
+                        <label class="block text-xs text-slate-400 mb-1">方案與建置費（一次性）</label>
                         <select id="form-plan-select" onchange="onPlanSelectChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-indigo-500">
-                            <option value="輕量菜單版|580">輕量菜單版 ($580/月)</option>
-                            <option value="雲端接單旗艦版|980" selected>雲端接單旗艦版 ($980/月)</option>
-                            <option value="專屬品牌旗艦版|1480">專屬品牌旗艦版 ($1,480/月)</option>
-                            <option value="早鳥示範店方案|780">早鳥示範店方案 ($780/月)</option>
+                            <option value="基礎版|9800">基礎版點餐接單系統（$9,800 一次性）</option>
+                            <option value="全通路旗艦版|15800" selected>全通路旗艦版系統（$15,800 一次性）</option>
+                            <option value="客製方案|0">客製方案（另報價）</option>
                         </select>
                     </div>
                 </div>
@@ -338,7 +337,7 @@
 
                 <div>
                     <label class="block text-xs text-slate-400 mb-1">欠費鎖定時顯示的提示訊息</label>
-                    <textarea id="form-lock-msg" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">您的系統月租服務授權已到期，請聯繫系統服務專員辦理續約以恢復即時接單功能。</textarea>
+                    <textarea id="form-lock-msg" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">您的系統服務授權已到期，請聯繫系統服務專員辦理續約以恢復即時接單功能。</textarea>
                 </div>
 
                 <div class="pt-2 flex items-center justify-end gap-3">
@@ -379,10 +378,9 @@
 
         // 方案 → 內含的線上支付（選方案時自動帶入，仍可手動加減）
         const HQ_PLAN_PAYMENTS = {
-            '輕量菜單版': [],
-            '早鳥示範店方案': ['linepay'],
-            '雲端接單旗艦版': ['linepay', 'jkopay', 'ecpay'],
-            '專屬品牌旗艦版': ['linepay', 'jkopay', 'pxpay', 'ipass', 'twqr', 'easywallet', 'opay', 'ecpay', 'newebpay']
+            '基礎版': ['linepay', 'ecpay', 'newebpay'],
+            '全通路旗艦版': ['linepay', 'jkopay', 'pxpay', 'ipass', 'twqr', 'easywallet', 'opay', 'ecpay', 'newebpay'],
+            '客製方案': ['linepay', 'ecpay', 'newebpay']
         };
 
         window.onPlanSelectChange = function() {
@@ -431,8 +429,8 @@
             storeId: 'xinyue-brunch',
             storeName: '昕悅早午餐 (新竹西門店)',
             ownerContact: '陳老闆 / 03-5262699',
-            planName: '雲端接單旗艦版',
-            monthlyFee: 980,
+            planName: '全通路旗艦版',
+            monthlyFee: 15800,
             isActive: true,
             expireDate: '2027-12-31',
             autoLockOnExpire: true,
@@ -441,7 +439,7 @@
             paymentExpireDate: '',
             paymentLog: [],
             dispatchWorkerUrl: '',
-            lockMessage: '您的系統月租服務授權已到期，請聯繫系統服務專員辦理續約以恢復即時接單功能。',
+            lockMessage: '您的系統服務授權已到期，請聯繫系統服務專員辦理續約以恢復即時接單功能。',
             updatedAt: Date.now()
         };
 
@@ -769,7 +767,7 @@
                         </td>
                         <td class="py-4 px-4">
                             <span class="text-slate-200 font-medium block">${s.planName || '旗艦版'}</span>
-                            <span class="font-serif font-bold text-amber-400">$${s.monthlyFee || 0} / 月</span>
+                            <span class="font-serif font-bold text-amber-400">$${s.monthlyFee || 0} 建置費</span>
                             ${(() => {
                                 const list = Array.isArray(s.enabledPayments) ? s.enabledPayments : [];
                                 const today = new Date().toISOString().split('T')[0];
@@ -849,7 +847,7 @@
             idInput.disabled = false;
             document.getElementById('form-store-name').value = '';
             document.getElementById('form-owner-contact').value = '';
-            document.getElementById('form-plan-select').value = '雲端接單旗艦版|980';
+            document.getElementById('form-plan-select').value = '全通路旗艦版|15800';
             const nextMonth = new Date();
             nextMonth.setDate(nextMonth.getDate() + 30);
             document.getElementById('form-expire-date').value = nextMonth.toISOString().split('T')[0];
@@ -873,7 +871,7 @@
             idInput.disabled = true;
             document.getElementById('form-store-name').value = target.storeName || '';
             document.getElementById('form-owner-contact').value = target.ownerContact || '';
-            document.getElementById('form-plan-select').value = `${target.planName || '雲端接單旗艦版'}|${target.monthlyFee || 980}`;
+            document.getElementById('form-plan-select').value = `${target.planName || '全通路旗艦版'}|${target.monthlyFee || 15800}`;
             document.getElementById('form-expire-date').value = target.expireDate || '';
             document.getElementById('form-store-url').value = target.storeUrl || '';
             document.getElementById('form-auto-lock').checked = !!target.autoLockOnExpire;
