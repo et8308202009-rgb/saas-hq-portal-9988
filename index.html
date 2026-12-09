@@ -117,6 +117,32 @@
                 </div>
             </div>
 
+            <!-- 📊 各店今日營收 -->
+            <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-serif text-base sm:text-lg font-bold text-white">📊 各店今日營收</h2>
+                        <p class="text-xs text-slate-400">只計已收款訂單；資料來自各店 POS 的 orders 集合（同專案）。</p>
+                    </div>
+                    <span id="hq-revenue-updated" class="text-xs text-slate-500"></span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="text-slate-400 border-b border-slate-800">
+                                <th class="text-left py-2 px-2">店家</th>
+                                <th class="py-2 px-2">今日筆數</th>
+                                <th class="py-2 px-2 text-right">今日營收</th>
+                                <th class="py-2 px-2 text-right">客單價</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hq-revenue-body" class="text-slate-200">
+                            <tr><td colspan="4" class="py-6 text-center text-slate-500">尚無資料</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <!-- 全域超級管理員救援密碼 -->
             <div class="p-5 rounded-2xl bg-gradient-to-r from-indigo-950/90 via-slate-900 to-slate-900 border border-indigo-500/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="space-y-1">
@@ -462,6 +488,7 @@
                     document.getElementById('admin-login-screen').classList.add('hidden');
                     document.getElementById('admin-main-app').classList.remove('hidden');
                     subscribeToAllStores();
+            subscribeToOrders();
                     subscribeToGlobalSecurity();
                     subscribeToGlobalConfig();
                     renderStoresTable();
@@ -625,6 +652,41 @@
                 showHqToast('更新失敗，請檢查資料庫權限');
             }
         };
+
+        function subscribeToOrders() {
+            if (!db || !currentUser) return;
+            const col = collection(db, 'artifacts', 'xinyue-brunch-prod', 'public', 'data', 'orders');
+            onSnapshot(col, (snap) => {
+                window.hqOrders = [];
+                snap.forEach(d => window.hqOrders.push(Object.assign({ id: d.id }, d.data())));
+                renderHqRevenue();
+            }, () => {});
+        }
+        function renderHqRevenue() {
+            const body = document.getElementById('hq-revenue-body');
+            if (!body) return;
+            const now = new Date();
+            const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            const orders = (window.hqOrders || []).filter(o => o.paymentStatus === 'paid' && Number(o.paidAt || o.createdAt || 0) >= start);
+            const map = {};
+            orders.forEach(o => {
+                const k = o.storeId || 'xinyue-brunch';
+                const r = map[k] || (map[k] = { count: 0, total: 0 });
+                r.count += 1;
+                r.total += Number(o.totalPrice || 0);
+            });
+            const rows = Object.entries(map).sort((a, b) => b[1].total - a[1].total);
+            const totalAll = rows.reduce((s, r) => s + r[1].total, 0);
+            const countAll = rows.reduce((s, r) => s + r[1].count, 0);
+            body.innerHTML = rows.length ? rows.map(([k, v]) => {
+                const st = (allStores || []).find(s => s.storeId === k);
+                const name = st ? st.storeName : k;
+                return `<tr class="border-b border-slate-800/60"><td class="py-2 px-2 font-medium">${name}</td><td class="py-2 px-2 text-center">${v.count}</td><td class="py-2 px-2 text-right text-emerald-300 font-bold">$${v.total.toLocaleString()}</td><td class="py-2 px-2 text-right">$${Math.round(v.total / Math.max(1, v.count))}</td></tr>`;
+            }).join('') + `<tr><td class="py-2 px-2 font-bold">合計</td><td class="py-2 px-2 text-center font-bold">${countAll}</td><td class="py-2 px-2 text-right font-bold text-amber-300">$${totalAll.toLocaleString()}</td><td class="py-2 px-2 text-right">—</td></tr>`
+                : '<tr><td colspan="4" class="py-6 text-center text-slate-500">今天尚無已收款訂單</td></tr>';
+            const upd = document.getElementById('hq-revenue-updated');
+            if (upd) upd.textContent = '更新 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false });
+        }
 
         function subscribeToAllStores() {
             if (!db || !currentUser) return;
