@@ -46,6 +46,9 @@
                     <input type="password" id="hq-password-input" required placeholder="請輸入總部管理員密碼"
                            class="w-full px-4 py-3.5 rounded-xl bg-slate-950 border border-slate-700 text-center text-lg tracking-widest font-bold text-white focus:outline-none focus:border-indigo-500">
                     <p id="hq-login-error" class="text-xs text-rose-400 text-center mt-2 hidden">登入失敗，請確認 Email 與密碼！</p>
+                    <div class="text-center mt-2">
+                        <button type="button" onclick="handleHqForgotPassword()" class="text-xs text-indigo-300 hover:text-indigo-200 underline">忘記密碼？寄重設信到管理員信箱</button>
+                    </div>
                 </div>
                 <button type="submit" id="hq-login-btn" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-950/50 transition">
                     登入總部控制台
@@ -79,6 +82,9 @@
                         <span>+ 新增合作店家</span>
                     </button>
                     <span id="hq-user-email" class="text-xs text-slate-400 hidden"></span>
+                    <button onclick="openChangePasswordModal()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold border border-slate-700 transition">
+                        🔑 修改密碼
+                    </button>
                     <button onclick="logoutAdmin()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition">
                         登出
                     </button>
@@ -355,7 +361,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential, updatePassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================================
@@ -665,6 +671,60 @@
             document.getElementById('admin-main-app').classList.add('hidden');
             document.getElementById('admin-login-screen').classList.remove('hidden');
             document.getElementById('hq-password-input').value = '';
+        };
+
+        // ===== 修改密碼 / 忘記密碼 =====
+        window.handleHqForgotPassword = async function() {
+            const emailInput = document.getElementById('hq-email-input');
+            const email = (emailInput && emailInput.value.trim()) || HQ_ADMIN_EMAIL;
+            if (!auth) { showHqToast('系統尚未就緒，請稍後再試'); return; }
+            try {
+                await sendPasswordResetEmail(auth, email);
+                showHqToast('重設信已寄到 ' + email + '，請收信設定新密碼');
+            } catch (e) {
+                showHqToast('寄送失敗：' + (e.message || e.code || '未知錯誤'));
+            }
+        };
+        window.openChangePasswordModal = function() {
+            const m = document.getElementById('change-password-modal');
+            if (!m) return;
+            ['cp-current', 'cp-new', 'cp-confirm'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            const msg = document.getElementById('cp-msg');
+            if (msg) { msg.textContent = ''; msg.classList.add('hidden'); }
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        };
+        window.closeChangePasswordModal = function() {
+            const m = document.getElementById('change-password-modal');
+            if (!m) return;
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        };
+        window.submitChangePassword = async function() {
+            const cur = document.getElementById('cp-current').value;
+            const nw = document.getElementById('cp-new').value;
+            const cf = document.getElementById('cp-confirm').value;
+            const msg = document.getElementById('cp-msg');
+            const showMsg = (text, ok) => {
+                if (!msg) return;
+                msg.textContent = text;
+                msg.classList.remove('hidden');
+                msg.className = 'text-xs text-center ' + (ok ? 'text-emerald-400' : 'text-rose-400');
+            };
+            if (!cur || !nw) { showMsg('請填寫目前密碼與新密碼'); return; }
+            if (nw.length < 6) { showMsg('新密碼至少 6 碼'); return; }
+            if (nw !== cf) { showMsg('兩次新密碼不一致'); return; }
+            const user = auth && auth.currentUser;
+            if (!user) { showMsg('尚未登入，請重新登入'); return; }
+            try {
+                const cred = EmailAuthProvider.credential(user.email, cur);
+                await reauthenticateWithCredential(user, cred);
+                await updatePassword(user, nw);
+                showMsg('密碼已更新，下次請用新密碼登入', true);
+                setTimeout(() => window.closeChangePasswordModal(), 1500);
+            } catch (e) {
+                showMsg('更新失敗：' + (e.message || e.code || '未知錯誤'));
+            }
         };
 
         // 判斷店家授權狀態輔助函式
@@ -1044,5 +1104,21 @@
             setTimeout(() => el.classList.add('opacity-0'), 3000);
         }
     </script>
+    <!-- 修改密碼 Modal -->
+    <div id="change-password-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-700 p-6 space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="font-serif text-lg font-bold text-white">修改總部密碼</h3>
+                <button type="button" onclick="closeChangePasswordModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+            </div>
+            <input type="password" id="cp-current" placeholder="目前密碼" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-indigo-500">
+            <input type="password" id="cp-new" placeholder="新密碼（至少 6 碼）" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-indigo-500">
+            <input type="password" id="cp-confirm" placeholder="再輸入一次新密碼" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-indigo-500">
+            <p id="cp-msg" class="text-xs text-center hidden"></p>
+            <button type="button" onclick="submitChangePassword()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm">儲存新密碼</button>
+            <p class="text-[11px] text-slate-500 text-center leading-relaxed">忘記目前密碼？關閉視窗後，用登入頁的「忘記密碼」寄重設信。</p>
+        </div>
+    </div>
+
 </body>
 </html>
