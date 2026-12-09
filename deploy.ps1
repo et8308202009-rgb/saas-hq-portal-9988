@@ -1,4 +1,4 @@
-﻿# SaaS 總部控制中心．一鍵部署（GitHub Pages）
+# SaaS 總部控制中心．一鍵部署（GitHub Pages）
 $ErrorActionPreference = 'Continue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 Set-Location -LiteralPath $PSScriptRoot
@@ -34,7 +34,7 @@ try {
     Write-Host "[3/3] 等待 GitHub Pages 重新建置（約 60 秒）..." -ForegroundColor Yellow
     Start-Sleep -Seconds 60
     try {
-        $r = Invoke-WebRequest 'https://et8308202009-rgb.github.io/saas-hq-portal-9988/' -UseBasicParsing -TimeoutSec 30
+        $r = Invoke-WebRequest 'https://hq.chuangfeng.live/' -UseBasicParsing -TimeoutSec 30
         Write-Host "線上狀態：HTTP $($r.StatusCode)  OK" -ForegroundColor Green
     } catch {
         Write-Host "線上檢查失敗：$($_.Exception.Message)" -ForegroundColor Red
@@ -42,7 +42,7 @@ try {
 
     Write-Host ""
     Write-Host "完成！總部網址：" -ForegroundColor Cyan
-    Write-Host "https://et8308202009-rgb.github.io/saas-hq-portal-9988/" -ForegroundColor Cyan
+    Write-Host "https://hq.chuangfeng.live/" -ForegroundColor Cyan
 } catch {
     Write-Host ""
     Write-Host "發生錯誤：$($_.Exception.Message)" -ForegroundColor Red
