@@ -133,11 +133,14 @@
                     <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md transition whitespace-nowrap">
                         🔑 更新救援密碼
                     </button>
+                    <button type="button" onclick="resetHqSuperPasscodeDefault()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-bold transition whitespace-nowrap">
+                        ↺ 還原預設
+                    </button>
                 </form>
             </div>
 
-            <!-- 全域派車伺服器（設定一次，所有店家共用） -->
-            <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <!-- 全域派車伺服器（已停用：改由店家自行設定） -->
+            <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hidden">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[11px] font-bold">🚚 全域派車</span>
@@ -155,8 +158,8 @@
                 </form>
             </div>
 
-            <!-- 全域金流／外送整合伺服器（設定一次，所有店家共用） -->
-            <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <!-- 全域金流／外送整合伺服器（已停用：改由店家自行設定） -->
+            <div class="p-5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hidden">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[11px] font-bold">🔌 全域整合</span>
@@ -273,30 +276,24 @@
 
                 <div class="p-3.5 rounded-2xl bg-emerald-950/40 border border-emerald-700/60 space-y-2">
                     <div class="flex items-center justify-between">
-                        <span class="font-bold text-emerald-300 text-xs">💳 加值方案：線上行動支付</span>
+                        <span class="font-bold text-emerald-300 text-xs">🧩 加值方案（可多選）</span>
                         <span class="text-[11px] text-emerald-400/80">勾選即開通，店家端無法自行更改</span>
                     </div>
-                    <div class="grid grid-cols-3 gap-1.5 text-[11px] text-slate-200">
-                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="form-pay-linepay" class="w-3.5 h-3.5 accent-emerald-500">LINE Pay</label>
-                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="form-pay-jkopay" class="w-3.5 h-3.5 accent-emerald-500">街口支付</label>
-                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="form-pay-pxpay" class="w-3.5 h-3.5 accent-emerald-500">全支付</label>
-                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="form-pay-ipass" class="w-3.5 h-3.5 accent-emerald-500">iPASS</label>
-                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="form-pay-twqr" class="w-3.5 h-3.5 accent-emerald-500">台灣 Pay</label>
-                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="form-pay-easywallet" class="w-3.5 h-3.5 accent-emerald-500">悠遊付</label>
-                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="form-pay-opay" class="w-3.5 h-3.5 accent-emerald-500">歐付寶</label>
-                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="form-pay-ecpay" class="w-3.5 h-3.5 accent-emerald-500">綠界</label>
-                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="form-pay-newebpay" class="w-3.5 h-3.5 accent-emerald-500">藍新</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[12px] text-slate-200">
+                        <label class="flex items-center gap-2 cursor-pointer p-2 rounded-lg bg-slate-950/60 border border-slate-800"><input type="checkbox" id="form-addon-payment" class="w-4 h-4 accent-emerald-500"> 💳 線上金流（綠界／藍新／LINE Pay）</label>
+                        <label class="flex items-center gap-2 cursor-pointer p-2 rounded-lg bg-slate-950/60 border border-slate-800"><input type="checkbox" id="form-addon-delivery" class="w-4 h-4 accent-emerald-500"> 🛵 外送平台接單（Uber Eats／foodpanda）</label>
+                        <label class="flex items-center gap-2 cursor-pointer p-2 rounded-lg bg-slate-950/60 border border-slate-800"><input type="checkbox" id="form-addon-courier" class="w-4 h-4 accent-emerald-500"> 🚚 官網外送叫司機（Lalamove／Uber Direct）</label>
+                        <label class="flex items-center gap-2 cursor-pointer p-2 rounded-lg bg-slate-950/60 border border-slate-800"><input type="checkbox" id="form-addon-invoice" class="w-4 h-4 accent-emerald-500"> 🧾 電子發票（加值中心）</label>
+                        <label class="flex items-center gap-2 cursor-pointer p-2 rounded-lg bg-slate-950/60 border border-slate-800"><input type="checkbox" id="form-addon-line" class="w-4 h-4 accent-emerald-500"> 📣 LINE 取餐通知</label>
                     </div>
                     <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
-                        <label class="text-[11px] text-slate-300 shrink-0">線上支付授權至</label>
+                        <label class="text-[11px] text-slate-300 shrink-0">加值授權至</label>
                         <input type="date" id="form-pay-expire" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500">
-                        <span class="text-[11px] text-slate-400">留空＝無期限；到期後店家端自動收回</span>
+                        <span class="text-[11px] text-slate-400">留空＝無期限</span>
                     </div>
-                    <div id="form-pay-log" class="text-[11px] text-slate-400 space-y-0.5 max-h-24 overflow-y-auto border-t border-emerald-700/40 pt-1.5"></div>
-                    <p class="text-[11px] text-amber-300/90 leading-relaxed">提醒：開啟後客人只會看到選項並標記「待確認入帳」，實際收款仍需你自行核對金流商後台。</p>
                 </div>
 
-                <div class="p-3.5 rounded-2xl bg-sky-950/40 border border-sky-700/60 space-y-2">
+                <div class="p-3.5 rounded-2xl bg-sky-950/40 border border-sky-700/60 space-y-2 hidden">
                     <div class="flex items-center justify-between">
                         <span class="font-bold text-sky-300 text-xs">🚚 派車伺服器與 Lalamove 金鑰</span>
                         <span id="form-dispatch-status" class="text-[11px] text-slate-400">未檢查</span>
@@ -591,6 +588,22 @@
             }
         };
 
+        window.resetHqSuperPasscodeDefault = async function() {
+            if (!db || !currentUser) return;
+            if (!confirm('確定要把救援密碼還原為預設值 cf889977 嗎？')) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'hq_config', 'security'), {
+                    superAdminPasscodeHash: await sha256Hex('cf889977'),
+                    updatedAt: Date.now()
+                }, { merge: true });
+                setSuperPasscodeStatus(true);
+                showHqToast('↺ 已還原預設救援密碼（cf889977）');
+            } catch (err) {
+                console.error(err);
+                showHqToast('還原失敗，請檢查資料庫權限');
+            }
+        };
+
         window.saveHqSuperAdminPasscode = async function(e) {
             e.preventDefault();
             if (!db || !currentUser) return;
@@ -828,14 +841,14 @@
                         <td class="py-4 px-4">
                             <span class="text-slate-200 font-medium block">${s.planName || '旗艦版'}</span>
                             <span class="font-serif font-bold text-amber-400">$${s.monthlyFee || 0} 建置費</span>
-                            ${(() => {
-                                const list = Array.isArray(s.enabledPayments) ? s.enabledPayments : [];
-                                const today = new Date().toISOString().split('T')[0];
-                                const expired = s.paymentExpireDate && today > s.paymentExpireDate;
-                                if (!list.length) return `<span class="ml-1 inline-block px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">僅現金/轉帳</span>`;
-                                if (expired) return `<span class="ml-1 inline-block px-1.5 py-0.5 rounded bg-rose-900/60 text-rose-300 text-[10px] font-bold">💳 已到期 ${s.paymentExpireDate}</span>`;
-                                return `<span class="ml-1 inline-block px-1.5 py-0.5 rounded bg-emerald-900/60 text-emerald-300 text-[10px] font-bold">💳 ${list.length} 種${s.paymentExpireDate ? ` 至 ${s.paymentExpireDate}` : ''}</span>`;
-                            })()}
+                            <div class="flex flex-wrap gap-1 mt-1">
+                                ${(() => {
+                                    const labels = { payment: '💳 金流', delivery: '🛵 外送平台', courier: '🚚 叫司機', invoice: '🧾 發票', line: '📣 LINE 通知' };
+                                    const list = Array.isArray(s.addons) ? s.addons : [];
+                                    if (!list.length) return `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">無加值</span>`;
+                                    return list.map(k => `<span class="px-1.5 py-0.5 rounded bg-emerald-900/60 text-emerald-300 text-[10px] font-bold">${labels[k] || k}</span>`).join('');
+                                })()}
+                            </div>
                         </td>
                         <td class="py-4 px-4 font-mono text-slate-200">
                             ${s.expireDate || '未設定'}
@@ -932,6 +945,11 @@
             document.getElementById('form-store-name').value = target.storeName || '';
             document.getElementById('form-owner-contact').value = target.ownerContact || '';
             document.getElementById('form-plan-select').value = `${target.planName || '全通路旗艦版'}|${target.monthlyFee || 15800}`;
+            const savedAddons = Array.isArray(target.addons) ? target.addons : [];
+            ['payment', 'delivery', 'courier', 'invoice', 'line'].forEach(k => {
+                const el = document.getElementById('form-addon-' + k);
+                if (el) el.checked = savedAddons.includes(k);
+            });
             document.getElementById('form-expire-date').value = target.expireDate || '';
             document.getElementById('form-store-url').value = target.storeUrl || '';
             document.getElementById('form-auto-lock').checked = !!target.autoLockOnExpire;
@@ -1057,6 +1075,8 @@
             const existing = allStores.find(s => s.storeId === storeId);
             const enabledPayments = HQ_PAYMENT_KEYS.filter(k => document.getElementById('form-pay-' + k)?.checked);
             const paymentExpireDate = document.getElementById('form-pay-expire').value || '';
+            const addons = ['payment', 'delivery', 'courier', 'invoice', 'line']
+                .filter(k => document.getElementById('form-addon-' + k)?.checked);
             const prevPays = (existing && Array.isArray(existing.enabledPayments)) ? existing.enabledPayments : [];
             const prevExpire = (existing && existing.paymentExpireDate) || '';
             const added = enabledPayments.filter(k => !prevPays.includes(k));
@@ -1079,6 +1099,7 @@
                 expireDate,
                 storeUrl,
                 enabledPayments,
+                addons,
                 dispatchWorkerUrl: (document.getElementById('form-dispatch-url')?.value || '').trim(),
                 paymentExpireDate,
                 paymentLog: payLog,
