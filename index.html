@@ -143,6 +143,32 @@
                 </div>
             </div>
 
+            <!-- 📈 本月各店營收 -->
+            <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-serif text-base sm:text-lg font-bold text-white">📈 本月各店營收</h2>
+                        <p class="text-xs text-slate-400">依 storeId 聚合已收款訂單；可切換月份。</p>
+                    </div>
+                    <input type="month" id="hq-month" onchange="renderHqMonthly(this.value)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm">
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="text-slate-400 border-b border-slate-800">
+                                <th class="text-left py-2 px-2">店家</th>
+                                <th class="py-2 px-2">筆數</th>
+                                <th class="py-2 px-2 text-right">營收</th>
+                                <th class="py-2 px-2 text-right">客單價</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hq-monthly-body" class="text-slate-200">
+                            <tr><td colspan="4" class="py-6 text-center text-slate-500">尚無資料</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             <!-- 全域超級管理員救援密碼 -->
             <div class="p-5 rounded-2xl bg-gradient-to-r from-indigo-950/90 via-slate-900 to-slate-900 border border-indigo-500/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="space-y-1">
@@ -686,6 +712,37 @@
                 : '<tr><td colspan="4" class="py-6 text-center text-slate-500">今天尚無已收款訂單</td></tr>';
             const upd = document.getElementById('hq-revenue-updated');
             if (upd) upd.textContent = '更新 ' + new Date().toLocaleTimeString('zh-TW', { hour12: false });
+            renderHqMonthly(document.getElementById('hq-month')?.value);
+        }
+
+        function renderHqMonthly(month) {
+            const body = document.getElementById('hq-monthly-body');
+            const input = document.getElementById('hq-month');
+            if (!body) return;
+            if (!month) {
+                const d = new Date();
+                month = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+            }
+            if (input && input.value !== month) input.value = month;
+            const orders = (window.hqOrders || []).filter(o => {
+                if (o.paymentStatus !== 'paid') return false;
+                const t = new Date(Number(o.paidAt || o.createdAt || 0));
+                return (t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0')) === month;
+            });
+            const map = {};
+            orders.forEach(o => {
+                const k = o.storeId || 'xinyue-brunch';
+                const r = map[k] || (map[k] = { count: 0, total: 0 });
+                r.count += 1;
+                r.total += Number(o.totalPrice || 0);
+            });
+            const rows = Object.entries(map).sort((a, b) => b[1].total - a[1].total);
+            const totalAll = rows.reduce((s, r) => s + r[1].total, 0);
+            body.innerHTML = rows.length ? rows.map(([k, v]) => {
+                const st = (allStores || []).find(s => s.storeId === k);
+                return `<tr class="border-b border-slate-800/60"><td class="py-2 px-2 font-medium">${st ? st.storeName : k}</td><td class="py-2 px-2 text-center">${v.count}</td><td class="py-2 px-2 text-right text-emerald-300 font-bold">$${v.total.toLocaleString()}</td><td class="py-2 px-2 text-right">$${Math.round(v.total / Math.max(1, v.count))}</td></tr>`;
+            }).join('') + `<tr><td class="py-2 px-2 font-bold">合計</td><td class="py-2 px-2 text-center font-bold">${rows.reduce((s, r) => s + r[1].count, 0)}</td><td class="py-2 px-2 text-right font-bold text-amber-300">$${totalAll.toLocaleString()}</td><td class="py-2 px-2 text-right">—</td></tr>`
+                : '<tr><td colspan="4" class="py-6 text-center text-slate-500">本月尚無已收款訂單</td></tr>';
         }
 
         function subscribeToAllStores() {
